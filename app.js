@@ -1,15 +1,4 @@
-const palettes = [
-  ["#ff5f6d", "#7b2cbf", "#18063d"],
-  ["#ff7a18", "#af002d", "#32004f"],
-  ["#00b4d8", "#4361ee", "#3a0ca3"],
-  ["#06d6a0", "#087f8c", "#5e2b97"],
-  ["#f72585", "#7209b7", "#3a0ca3"],
-  ["#ffb703", "#fb5607", "#8338ec"],
-  ["#2ec4b6", "#0077b6", "#6a4c93"],
-  ["#e63946", "#9d4edd", "#1d3557"],
-];
-
-const page = document.querySelector(".quote-page");
+const bindings = ["#591523","#602125","#50121d","#70271f","#501722","#632226","#6c192a","#55141f"];
 const card = document.querySelector(".quote-card");
 const quoteElement = document.querySelector(".quote");
 const attributionElement = document.querySelector(".attribution");
@@ -27,30 +16,18 @@ function getQuoteForDate(date) {
   return quotes.find((item) => item.month === month && item.day === day) ?? quotes[0];
 }
 
-function makeTextElement(tagName, text, className) {
-  const element = document.createElement(tagName);
-  element.textContent = text;
-  if (className) element.className = className;
-  return element;
-}
-
-function addSeparator(parent) {
-  const separator = makeTextElement("span", " · ");
-  separator.setAttribute("aria-hidden", "true");
-  parent.append(separator);
-}
-
 function renderDailyQuote() {
   const today = new Date();
   const currentDateKey = dateKey(today);
   if (!quotes.length || currentDateKey === renderedDateKey) return;
 
   const dailyQuote = getQuoteForDate(today);
-  const palette = palettes[(dailyQuote.dayNumber - 1) % palettes.length];
-
-  page.style.setProperty("--color-one", palette[0]);
-  page.style.setProperty("--color-two", palette[1]);
-  page.style.setProperty("--color-three", palette[2]);
+  const binding = bindings[(dailyQuote.dayNumber - 1) % bindings.length];
+  document.body.style.setProperty("--leather", binding);
+  const time = card.querySelector("time");
+  time.textContent = dailyQuote.date;
+  time.dateTime = [today.getFullYear(), String(today.getMonth()+1).padStart(2,"0"), String(today.getDate()).padStart(2,"0")].join("-");
+  card.querySelector("h1").textContent = dailyQuote.title.replace(/’([ST])\b/g, match => match.toLowerCase());
   card.setAttribute("aria-label", `Daily Stoic quote for ${dailyQuote.date}`);
 
   quoteElement.className = "quote";
@@ -58,15 +35,8 @@ function renderDailyQuote() {
   else if (dailyQuote.quote.length > 260) quoteElement.classList.add("quote--medium");
   quoteElement.textContent = `“${dailyQuote.quote}”`;
 
-  attributionElement.replaceChildren();
-  attributionElement.append(makeTextElement("span", dailyQuote.author, "author"));
-  addSeparator(attributionElement);
-  attributionElement.append(makeTextElement("cite", dailyQuote.work));
-  addSeparator(attributionElement);
-  attributionElement.append(makeTextElement("time", dailyQuote.date));
-  addSeparator(attributionElement);
-  attributionElement.append(makeTextElement("span", dailyQuote.title));
-
+  attributionElement.querySelector(".author").textContent = dailyQuote.author;
+  attributionElement.querySelector("cite").textContent = dailyQuote.work;
   renderedDateKey = currentDateKey;
 }
 
@@ -78,4 +48,7 @@ async function start() {
   window.setInterval(renderDailyQuote, 60_000);
 }
 
-start().catch((error) => console.error(error));
+start().catch((error) => {
+  console.error(error);
+  quoteElement.textContent = "The reading could not load. Please refresh the page to try again.";
+});
